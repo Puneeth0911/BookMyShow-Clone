@@ -43,6 +43,7 @@ public class Show {
     private Date date;
     private LocalTime time;
     private Double price;
+    private String status;
 
     public Show() {
         super();
@@ -157,5 +158,13 @@ public class Show {
 
     public void setPrice(Double price) {
         this.price = price;
+    }
+    
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
     }
 }

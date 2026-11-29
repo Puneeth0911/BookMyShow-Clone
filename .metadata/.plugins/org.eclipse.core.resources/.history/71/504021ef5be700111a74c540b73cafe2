@@ -1,5 +1,0 @@
-package com.alpha.customerService.exception;
-
-public class ShowNotFoundException {
-
-}

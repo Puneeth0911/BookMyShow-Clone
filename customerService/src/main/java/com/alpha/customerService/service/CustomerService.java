@@ -34,6 +34,7 @@ import com.alpha.customerService.exception.ShowNotFoundException;
 import com.alpha.customerService.exception.TicketNotFoundException;
 import com.alpha.customerService.repository.CustomerRepository;
 import com.alpha.customerService.repository.TicketRepository;
+import com.alpha.customerService.dto.CancellationDetailsDTO;
 import com.alpha.customerService.dto.ConfirmTicketConsent;
 
 @Service
@@ -120,7 +121,6 @@ public class CustomerService {
 
 			return response.getBody();
 		} catch (HttpClientErrorException.NotFound e) {
-
 			throw new ShowNotFoundException("SHOW NOT FOUND");
 		}
 	}
@@ -176,26 +176,40 @@ public class CustomerService {
 	public Ticket confirmTicketPayment(long customerid) {
 		String key = "confirmticket:" + customerid;
 		String data = redisTemplate.opsForValue().get(key);
-		if (data == null)
-			throw new RuntimeException("Ticket details not found");
+
+		if (data == null) {
+			throw new RuntimeException("TICKET DETAILS NOT FOUND");
+		}
+
 		String[] arr = data.split("\\|");
+
 		long showId = Long.parseLong(arr[12]);
 		List<String> seats = Arrays.asList(arr[5].split(","));
+
+		Customer customer = customerRepo.findById(customerid)
+				.orElseThrow(() -> new RuntimeException("CUSTOMER NOT FOUND"));
+
 		String url = "http://localhost:8085/shows/seats/confirm?showId=" + showId + "&customerId=" + customerid;
+
 		restTemplate.postForEntity(url, seats, String.class);
-		Ticket t = new Ticket();
-		t.setUsername(arr[11]);
-		t.setSeatno(arr[5]);
-		t.setShowtime(LocalTime.parse(arr[2]));
-		t.setMoviename(arr[0]);
-		t.setScreenno(Integer.parseInt(arr[9]));
-		t.setTotalamount(Double.parseDouble(arr[10]));
-		t.setDate(Date.valueOf(arr[1]));
-		t.setLanguage(arr[3]);
-		t.setBookingDate(LocalDateTime.now());
-		t.setPaymentStatus(true);
-		Ticket savedTicket = ticketRepo.save(t);
+
+		Ticket ticket = new Ticket();
+		ticket.setUsername(customer.getName());
+		ticket.setSeatno(arr[5]);
+		ticket.setShowtime(LocalTime.parse(arr[2]));
+		ticket.setMoviename(arr[0]);
+		ticket.setScreenno(Integer.parseInt(arr[9]));
+		ticket.setTotalamount(Double.parseDouble(arr[10]));
+		ticket.setDate(Date.valueOf(arr[1]));
+		ticket.setLanguage(arr[3]);
+		ticket.setBookingDate(LocalDateTime.now());
+		ticket.setPaymentStatus(true);
+		ticket.setCustomer(customer);
+		ticket.setShowId(showId);
+		Ticket savedTicket = ticketRepo.saveAndFlush(ticket);
+
 		redisTemplate.delete(key);
+
 		return savedTicket;
 	}
 
@@ -206,5 +220,88 @@ public class CustomerService {
 				});
 		redisTemplate.delete("confirmticket:" + customerId);
 		return response.getBody();
+	}
+
+	public List<Ticket> ticketPurchaseHistory(long customerId) {
+		Customer customer = customerRepo.findById(customerId)
+				.orElseThrow(() -> new RuntimeException("CUSTOMER NOT FOUND"));
+		return ticketRepo.findByCustomer_Id(customer.getId());
+	}
+
+	public Ticket findTicketById(long ticketId) {
+		return ticketRepo.findById((int) ticketId).orElseThrow(() -> new TicketNotFoundException("TICKET NOT FOUND"));
+	}
+
+	public List<Ticket> upcomingTickets(long customerid) {
+		Customer customer = customerRepo.findById(customerid)
+				.orElseThrow(() -> new RuntimeException("CUSTOMER NOT FOUND"));
+		Date today = Date.valueOf(java.time.LocalDate.now());
+		return ticketRepo.findByCustomer_IdAndDateGreaterThanEqual(customerid, today);
+	}
+
+	public boolean checkTicketStatus(long ticketId) {
+		Ticket ticket = ticketRepo.findById((int) ticketId)
+				.orElseThrow(() -> new TicketNotFoundException("TICKET NOT FOUND"));
+		return ticket.isPaymentStatus() && !"CANCELLED".equalsIgnoreCase(ticket.getTicketStatus());
+	}
+
+	public String cancelTicket(int ticketId) {
+		Ticket ticket = ticketRepo.findById(ticketId).orElseThrow(() -> new RuntimeException("Ticket not found"));
+		if (!ticket.isPaymentStatus()) {
+			throw new RuntimeException("Payment not completed");
+		}
+		if ("CANCELLED".equalsIgnoreCase(ticket.getTicketStatus())) {
+			throw new RuntimeException("Ticket already cancelled");
+		}
+		LocalDateTime showDateTime = ticket.getDate().toLocalDate().atTime(ticket.getShowtime());
+		if (!showDateTime.isAfter(LocalDateTime.now())) {
+			throw new RuntimeException("Cancellation not allowed. Show has started or ended");
+		}
+		long showId = ticket.getShowId();
+		List<String> seats = Arrays.asList(ticket.getSeatno().split(","));
+		String url = "http://localhost:8085/shows/seats/release?showId=" + showId;
+		restTemplate.exchange(url, HttpMethod.PUT, new HttpEntity<>(seats), String.class);
+		ticket.setTicketStatus("CANCELLED");
+		ticket.setRefundStatus("PENDING");
+		ticket.setCancellationDate(LocalDateTime.now());
+		ticketRepo.save(ticket);
+		return "Ticket cancelled successfully. Seats released. Refund is pending.";
+	}
+
+	public CancellationDetailsDTO getCancellationDetails(int ticketId) {
+		Ticket ticket = ticketRepo.findById(ticketId).orElseThrow(() -> new RuntimeException("Ticket not found"));
+		CancellationDetailsDTO dto = new CancellationDetailsDTO();
+		dto.setTicketId(ticket.getId());
+		dto.setMovieName(ticket.getMoviename());
+		dto.setSeatNo(ticket.getSeatno());
+		dto.setTotalAmount(ticket.getTotalamount());
+		dto.setTicketStatus(ticket.getTicketStatus());
+		if (!ticket.isPaymentStatus()) {
+			dto.setCancellationEligible(false);
+			dto.setMessage("Payment is not completed");
+			return dto;
+		}
+		if ("CANCELLED".equalsIgnoreCase(ticket.getTicketStatus())) {
+			dto.setCancellationEligible(false);
+			dto.setMessage("Ticket is already cancelled");
+			return dto;
+		}
+		LocalDateTime showDateTime = ticket.getDate().toLocalDate().atTime(ticket.getShowtime());
+		if (!showDateTime.isAfter(LocalDateTime.now())) {
+			dto.setCancellationEligible(false);
+			dto.setMessage("Cancellation not allowed. Show has started or ended");
+			return dto;
+		}
+		dto.setCancellationEligible(true);
+		dto.setMessage("Ticket is eligible for cancellation");
+		return dto;
+	}
+
+	public String getRefundStatus(int ticketId) {
+		Ticket ticket = ticketRepo.findById(ticketId).orElseThrow(() -> new RuntimeException("Ticket not found"));
+		if (!"CANCELLED".equalsIgnoreCase(ticket.getTicketStatus())) {
+			return "Refund is not applicable. Ticket is not cancelled.";
+		}
+		return "Refund Status: " + ticket.getRefundStatus();
 	}
 }

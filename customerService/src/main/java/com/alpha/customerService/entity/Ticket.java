@@ -2,14 +2,18 @@ package com.alpha.customerService.entity;
 
 import java.sql.Date;
 import jakarta.persistence.Column;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 
 @Entity
 public class Ticket {
@@ -28,16 +32,21 @@ public class Ticket {
     private String language;
     private LocalDateTime bookingDate;
     private boolean paymentStatus;
+    @ManyToOne
+    @JoinColumn(name="customer_id")
+    @JsonIgnore
+    private Customer customer;
+    private long showId;
     
-	public boolean isPaymentStatus() {
-		return paymentStatus;
-	}
-	public void setPaymentStatus(boolean paymentStatus) {
-		this.paymentStatus = paymentStatus;
-	}
-	public Ticket(String username, String seatno, LocalTime showtime, String moviename, int screenno,
-			double totalamount, Date date, String language, LocalDateTime bookingDate) {
+    private String ticketStatus = "BOOKED";
+    private String refundStatus = "NOT_INITIATED";
+    private LocalDateTime cancellationDate;
+    
+	public Ticket(int id, String username, String seatno, LocalTime showtime, String moviename, int screenno,
+			double totalamount, Date date, String language, LocalDateTime bookingDate, boolean paymentStatus,
+			Customer customer) {
 		super();
+		this.id = id;
 		this.username = username;
 		this.seatno = seatno;
 		this.showtime = showtime;
@@ -47,6 +56,8 @@ public class Ticket {
 		this.date = date;
 		this.language = language;
 		this.bookingDate = bookingDate;
+		this.paymentStatus = paymentStatus;
+		this.customer = customer;
 	}
 	public Ticket() {
 		super();
@@ -111,5 +122,48 @@ public class Ticket {
 	public void setBookingDate(LocalDateTime bookingDate) {
 		this.bookingDate = bookingDate;
 	}
+	public boolean isPaymentStatus() {
+		return paymentStatus;
+	}
+	public void setPaymentStatus(boolean paymentStatus) {
+		this.paymentStatus = paymentStatus;
+	}
+	public Customer getCustomer() {
+		return customer;
+	}
+	public void setCustomer(Customer customer) {
+		this.customer = customer;
+	}
+	
+	public String getTicketStatus() {
+	    return ticketStatus;
+	}
 
+	public void setTicketStatus(String ticketStatus) {
+	    this.ticketStatus = ticketStatus;
+	}
+
+	public String getRefundStatus() {
+	    return refundStatus;
+	}
+
+	public void setRefundStatus(String refundStatus) {
+	    this.refundStatus = refundStatus;
+	}
+
+	public LocalDateTime getCancellationDate() {
+	    return cancellationDate;
+	}
+
+	public void setCancellationDate(LocalDateTime cancellationDate) {
+	    this.cancellationDate = cancellationDate;
+	}
+	
+	public long getShowId() {
+	    return showId;
+	}
+
+	public void setShowId(long showId) {
+	    this.showId = showId;
+	}
 }

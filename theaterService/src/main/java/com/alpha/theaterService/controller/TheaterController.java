@@ -1,4 +1,3 @@
-
 package com.alpha.theaterService.controller;
 
 import java.sql.Date;
@@ -17,6 +16,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.alpha.theaterService.dto.NewShowDto;
 import com.alpha.theaterService.dto.ResponseStructure;
+import com.alpha.theaterService.dto.SeatOccupancyDto;
+import com.alpha.theaterService.dto.SeatStatusDto;
 import com.alpha.theaterService.dto.UpdateShowDto;
 import com.alpha.theaterService.dto.UpdateTheaterDto;
 import com.alpha.theaterService.entity.Movie;
@@ -64,7 +65,6 @@ public class TheaterController {
 	@GetMapping("/theater/movie/all")
 //	http://localhost:8085/theater/movie/all
 	public ResponseEntity<ResponseStructure<List<Movie>>> getAllMovies() {
-
 		return adminservice.getAllMovies();
 	}
 
@@ -94,6 +94,8 @@ public class TheaterController {
 
 	// UPDATE SHOW
 	@PutMapping("/theater/updateShow")
+//	http://localhost:8085/theater/updateShow?showid=2
+//	{"date":"2026-11-20","time":"18:30:00","screennumber":3}
 	public ResponseEntity<ResponseStructure<Show>> updateShow(@RequestParam long showid,
 			@RequestBody UpdateShowDto dto) {
 
@@ -102,30 +104,32 @@ public class TheaterController {
 
 	// FIND MOVIE BY TITLE
 	@GetMapping("/findMovie")
+//	http://localhost:8085/findMovie?title=RRR
 	public Movie findMovie(@RequestParam String title) {
-
 		return theaterservice.findMovie(title);
 	}
 
 	// BUY TICKETS - FIND AVAILABLE SHOWS
 	@GetMapping("/customer/buytickets")
+//	http://localhost:8085/customer/buytickets?moviename=Devara&language=Telugu&date=2026-11-20
 	public ResponseEntity<ResponseStructure<List<Show>>> buyTickets(@RequestParam String moviename,
 			@RequestParam String language, @RequestParam Date date) {
-
 		return theaterservice.buyTickets(moviename, language, date);
 	}
 
 	// GET AVAILABLE SEATS (DATABASE + REDIS CHECK)
 	@GetMapping({ "/shows/seats/available", "/availableseats" })
+//	http://localhost:8085/shows/seats/available?showId=7
+//	http://localhost:8085/availableseats?showId=7
 	public ResponseEntity<List<Seat>> getAvailableSeats(@RequestParam long showId) {
-
 		List<Seat> seats = theaterservice.getAvailableSeats(showId);
-
 		return ResponseEntity.ok(seats);
 	}
 
 	// LOCK SELECTED SEATS
 	@PostMapping("/shows/seats/lock")
+//	http://localhost:8085/shows/seats/lock?showId=7&customerId=1
+//	["A3","A4"]
 	public ResponseEntity<List<Seat>> lockSeats(@RequestParam long showId, @RequestParam long customerId,
 			@RequestBody List<String> seatNumbers) {
 
@@ -134,6 +138,7 @@ public class TheaterController {
 	}
 
 	@PostMapping("/customer/buyticket")
+//	http://localhost:8085/customer/buyticket?id=52&sid=7&seatno=A7
 	public ResponseEntity<String> buyTicket(@RequestParam long id, @RequestParam long sid,
 			@RequestParam String seatno) {
 
@@ -144,12 +149,13 @@ public class TheaterController {
 	@PostMapping("/shows/seats/confirm")
 	public ResponseEntity<String> confirmSeats(@RequestParam long showId, @RequestParam long customerId,
 			@RequestBody List<String> seatNumbers) {
-
 		String result = theaterservice.confirmSeats(showId, customerId, seatNumbers);
 		return ResponseEntity.ok(result);
 	}
 
 	@PatchMapping("/theater/updateAccount")
+//	http://localhost:8085/theater/updateAccount?theaterid=252
+//	{"name":"INOX Cinemas","description":"Premium Multiplex Theater","city":"Hyderabad","contactno":9123456780,"mailid":"inox@gmail.com"}
 	public ResponseEntity<ResponseStructure<Theater>> updateTheaterAccount(@RequestParam long theaterid,
 			@RequestBody UpdateTheaterDto dto) {
 		return theaterservice.updateTheaterAccount(theaterid, dto);
@@ -161,21 +167,25 @@ public class TheaterController {
 	}
 
 	@GetMapping("/theater/show/findByDate")
+//	http://localhost:8085/theater/show/findByDate?theaterid=152&date=2026-11-20
 	public List<Show> findByDate(@RequestParam long theaterid, @RequestParam String date) {
 		return theaterservice.findByDate(theaterid, date);
 	}
 
 	@GetMapping("/theater/show/findByMovie")
+//	http://localhost:8085/theater/show/findByMovie?theaterid=152&title=RRR
 	public List<Show> findShowsByMovie(@RequestParam long theaterid, @RequestParam String title) {
 		return theaterservice.findShowsByMovie(theaterid, title);
 	}
 
 	@GetMapping("/theater/show/findByScreen")
+//	http://localhost:8085/theater/show/findByScreen?theaterid=152&screennumber=1
 	public List<Show> findShowsByScreen(@RequestParam long theaterid, @RequestParam int screennumber) {
 		return theaterservice.findShowsByScreen(theaterid, screennumber);
 	}
 
 	@GetMapping("/theater/show/details")
+//	http://localhost:8085/theater/show/details?theaterid=152&showid=3
 	public Show getShowDetails(@RequestParam long theaterid, @RequestParam long showid) {
 		return theaterservice.getShowDetails(theaterid, showid);
 	}
@@ -186,4 +196,51 @@ public class TheaterController {
 		return ResponseEntity.ok(showIds);
 	}
 
+	@PutMapping("/shows/seats/release")
+	public ResponseEntity<String> releaseSeats(@RequestParam long showId, @RequestBody List<String> seatNumbers) {
+		String response = theaterservice.releaseSeats(showId, seatNumbers);
+		return ResponseEntity.ok(response);
+	}
+
+	// UPDATE SHOW STATUS
+	@PutMapping("/theater/show/updatestatus")
+//	http://localhost:8085/theater/show/updatestatus?showid=6&status=ACTIVE
+	public ResponseEntity<ResponseStructure<Show>> updateShowStatus(@RequestParam long showid,
+			@RequestParam String status) {
+		return theaterservice.updateShowStatus(showid, status);
+	}
+
+	// GET SEAT OCCUPANCY STATISTICS
+	@GetMapping("/theater/show/occupancy")
+//	http://localhost:8085/theater/show/occupancy?showid=7
+	public ResponseEntity<ResponseStructure<SeatOccupancyDto>> getSeatOccupancy(@RequestParam long showid) {
+		return theaterservice.getSeatOccupancy(showid);
+	}
+
+	// GET COMPLETE SEAT LAYOUT
+	@GetMapping("/theater/show/seatLayout")
+//	http://localhost:8085/theater/show/seatLayout?showid=7
+	public ResponseEntity<ResponseStructure<List<Seat>>> getSeatLayout(@RequestParam long showid) {
+		return theaterservice.getSeatLayout(showid);
+	}
+
+	// GET ALREADY BOOKED SEATS
+	@GetMapping("/theater/show/bookedSeats")
+//	http://localhost:8085/theater/show/bookedSeats?showid=8
+	public ResponseEntity<ResponseStructure<List<Seat>>> getBookedSeats(@RequestParam long showid) {
+		return theaterservice.getBookedSeats(showid);
+	}
+
+	// GET TEMPORARILY LOCKED SEATS
+	@GetMapping("/theater/show/lockedSeats")
+//	http://localhost:8085/theater/show/lockedSeats?showid=8
+	public ResponseEntity<ResponseStructure<List<Seat>>> getLockedSeats(@RequestParam long showid) {
+		return theaterservice.getLockedSeats(showid);
+	}
+
+	@GetMapping("/theater/show/seatStatus")
+//	http://localhost:8085/theater/show/seatStatus?showid=8
+	public ResponseEntity<ResponseStructure<List<SeatStatusDto>>> getSeatStatus(@RequestParam long showid) {
+		return theaterservice.getSeatStatus(showid);
+	}
 }

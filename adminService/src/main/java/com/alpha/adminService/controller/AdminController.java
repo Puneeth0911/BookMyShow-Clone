@@ -18,22 +18,28 @@ public class AdminController {
 	private AdminService adminService;
 
 	@PutMapping("/movie/update")
+//	http://localhost:8083/admin/movie/update
+//	{"id":2000,"title":"Avengers Endgame","description":"The Avengers fight to save the universe.","moviecast":"Robert Downey Jr, Chris Evans, Chris Hemsworth","duration":181,"languages":"English"}
 	public ResponseEntity<Object> updateMovie(@RequestBody MovieDto dto) {
 		return adminService.updateMovie(dto);
 	}
 
 	@GetMapping("/movie/search")
+//	http://localhost:8083/admin/movie/search?name=Avengers
 	public List<MovieDto> searchMovies(@RequestParam String name) {
 		return adminService.searchMovies(name);
 	}
 
 	@PatchMapping("/theater/updateAccount")
+//	http://localhost:8083/admin/theater/updateAccount?theaterid=252
+//	{"name":"INOX Megaplex","description":"Luxury Multiplex Theater","city":"Bangalore","contactno":9988776655,"mailid":"inoxmegaplex@gmail.com"}
 	public ResponseEntity<Object> updateTheaterAccount(@RequestParam long theaterid,
 			@RequestBody UpdateTheaterDto dto) {
 		return adminService.updateTheaterAccount(theaterid, dto);
 	}
 
 	@DeleteMapping("/theater/show/delete")
+//	http://localhost:8083/admin/theater/show/delete?theaterid=152&showid=5
 	public ResponseEntity<Object> deleteShow(@RequestParam long theaterid, @RequestParam long showid) {
 		return adminService.deleteShow(theaterid, showid);
 	}

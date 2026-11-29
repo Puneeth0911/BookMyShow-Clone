@@ -38,5 +38,4 @@ public class UpdateTheaterDto {
 		this.mailid = mailid;
 	}
 
-    
 }

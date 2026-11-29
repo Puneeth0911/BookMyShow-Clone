@@ -20,7 +20,7 @@ public class Customer {
     private long phone;
     private int age;
     private String gender;
-    @OneToMany
+    @OneToMany(mappedBy = "customer")
     private List<Ticket> tickets;
     
     public Customer() {
