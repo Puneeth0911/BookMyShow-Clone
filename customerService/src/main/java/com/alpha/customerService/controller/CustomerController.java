@@ -22,6 +22,8 @@ import com.alpha.customerService.entity.Customer;
 import com.alpha.customerService.entity.Ticket;
 import com.alpha.customerService.service.CustomerService;
 
+import jakarta.validation.Valid;
+
 @RestController
 public class CustomerController {
 
@@ -31,7 +33,7 @@ public class CustomerController {
 	@PostMapping("/customer/createAccount")
 //	http://localhost:8084/customer/createAccount
 //	{"name":"Puneeth","mail":"Puneeth@gmail.com","phone":9399320400,"age":21,"gender":"male"}
-	public ResponseEntity<ResponseStructure<Customer>> create(@RequestBody CreateCustomerDto c) {
+	public ResponseEntity<ResponseStructure<Customer>> create(@RequestBody @Valid CreateCustomerDto c) {
 		System.out.println("Customer Registered");
 		return customerservice.createCustomerAccount(c);
 	}
@@ -63,7 +65,7 @@ public class CustomerController {
 	@PostMapping("/customer/bookseat")
 //	http://localhost:8084/customer/bookseat
 //	{"customerId":2,"showId":8,"seats":["A2"]}
-	public ResponseEntity<String> bookSeats(@RequestBody BookSeatDto dto) {
+	public ResponseEntity<String> bookSeats(@RequestBody @Valid BookSeatDto dto) {
 		customerservice.bookSeats(dto.getCustomerId(), dto.getShowId(), dto.getSeats());
 		return ResponseEntity.ok("Booking details stored successfully");
 	}
@@ -88,7 +90,7 @@ public class CustomerController {
 		List<Long> showIds = customerservice.cancelSeatSelectionTransaction(customerid);
 		return ResponseEntity.ok(showIds);
 	}
-
+	
 	@GetMapping("/customer/ticketpurchase/history")
 //	http://localhost:8084/customer/ticketpurchase/history?customerid=102
 	public ResponseEntity<List<Ticket>> ticketPurchaseHistory(@RequestParam long customerid) {

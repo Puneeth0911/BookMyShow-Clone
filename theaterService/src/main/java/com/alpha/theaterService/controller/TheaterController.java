@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.alpha.theaterService.dto.CreateTheaterDto;
 import com.alpha.theaterService.dto.NewShowDto;
 import com.alpha.theaterService.dto.ResponseStructure;
 import com.alpha.theaterService.dto.SeatOccupancyDto;
@@ -28,6 +29,8 @@ import com.alpha.theaterService.entity.Theater;
 import com.alpha.theaterService.service.AdminService;
 import com.alpha.theaterService.service.TheaterService;
 
+import jakarta.validation.Valid;
+
 @RestController
 public class TheaterController {
 
@@ -41,9 +44,10 @@ public class TheaterController {
 	@PostMapping("/theater/createaccount")
 //	http://localhost:8085/theater/createaccount
 //	{"name":"INOX Cinemas","description":"Premium Multiplex Theater","city":"Hyderabad","contactno":9123456780,"mailid":"inox@gmail.com","totalScreens":4,"status":"OPEN","address":{"street":"Madhapur Main Road","city":"Hyderabad","state":"Telangana","pincode":500081,"country":"India"}}
-	public ResponseEntity<ResponseStructure<Theater>> createTheaterAccount(@RequestBody Theater t) {
-		System.out.println("Creating Theater Account");
-		return theaterservice.createTheaterAccount(t);
+	public ResponseEntity<ResponseStructure<Theater>> createTheaterAccount(
+	        @RequestBody @Valid CreateTheaterDto dto) {
+	    System.out.println("Creating Theater Account");
+	    return theaterservice.createTheaterAccount(dto);
 	}
 
 	// FIND THEATER
@@ -73,7 +77,7 @@ public class TheaterController {
 //	http://localhost:8085/theater/createNewShow?theaterid=152
 //	{"movieId":1,"title":"RRR","description":"Action Movie","duration":2.5,"language":"Telugu","screennumber":2,"date":"2026-11-25","time":"18:30:00","price":200.0,"capacity":30}
 	public ResponseEntity<ResponseStructure<Show>> createNewShow(@RequestParam long theaterid,
-			@RequestBody NewShowDto dto) {
+			@RequestBody @Valid NewShowDto dto) {
 		System.out.println("Creating New Show");
 		return theaterservice.createNewShow(theaterid, dto);
 	}
@@ -97,7 +101,7 @@ public class TheaterController {
 //	http://localhost:8085/theater/updateShow?showid=2
 //	{"date":"2026-11-20","time":"18:30:00","screennumber":3}
 	public ResponseEntity<ResponseStructure<Show>> updateShow(@RequestParam long showid,
-			@RequestBody UpdateShowDto dto) {
+			@RequestBody @Valid UpdateShowDto dto) {
 
 		return theaterservice.updateShow(showid, dto);
 	}
@@ -157,7 +161,7 @@ public class TheaterController {
 //	http://localhost:8085/theater/updateAccount?theaterid=252
 //	{"name":"INOX Cinemas","description":"Premium Multiplex Theater","city":"Hyderabad","contactno":9123456780,"mailid":"inox@gmail.com"}
 	public ResponseEntity<ResponseStructure<Theater>> updateTheaterAccount(@RequestParam long theaterid,
-			@RequestBody UpdateTheaterDto dto) {
+			@RequestBody @Valid UpdateTheaterDto dto) {
 		return theaterservice.updateTheaterAccount(theaterid, dto);
 	}
 

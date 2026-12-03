@@ -6,6 +6,5 @@ public class CustomerAlreadyExistWithPhoneException extends RuntimeException {
 		super("Customer already exist with phone number");
 	}
 
-	
 }
 

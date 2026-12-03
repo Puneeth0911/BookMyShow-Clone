@@ -12,6 +12,8 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+
+import com.alpha.theaterService.dto.CreateTheaterDto;
 import com.alpha.theaterService.dto.NewShowDto;
 import com.alpha.theaterService.dto.ResponseStructure;
 import com.alpha.theaterService.dto.SeatOccupancyDto;
@@ -49,14 +51,22 @@ public class TheaterService {
 	@Autowired
 	private SeatRepository seatRepo;
 
-//	 CREATE THEATER
-	public ResponseEntity<ResponseStructure<Theater>> createTheaterAccount(Theater t) {
-		Theater theatersaved = theaterrepository.save(t);
-		ResponseStructure<Theater> rs = new ResponseStructure<>();
-		rs.setStatuscode(HttpStatus.CREATED.value());
-		rs.setMessage("Theater created successfully");
-		rs.setData(theatersaved);
-		return new ResponseEntity<>(rs, HttpStatus.CREATED);
+	// CREATE THEATER
+	public ResponseEntity<ResponseStructure<Theater>> createTheaterAccount(CreateTheaterDto dto) {
+	    Theater theater = new Theater();
+	    theater.setName(dto.getName());
+	    theater.setDescription(dto.getDescription());
+	    theater.setCity(dto.getCity());
+	    theater.setContactno(dto.getContactnumber());
+	    theater.setMailid(dto.getMailid());
+	    theater.setTotalScreens(dto.getTotalscreens());
+	    theater.setAddress(dto.getAddress());
+	    Theater theatersaved = theaterrepository.save(theater);
+	    ResponseStructure<Theater> rs = new ResponseStructure<>();
+	    rs.setStatuscode(HttpStatus.CREATED.value());
+	    rs.setMessage("Theater created successfully");
+	    rs.setData(theatersaved);
+	    return new ResponseEntity<>(rs, HttpStatus.CREATED);
 	}
 
 //	 FIND THEATER
@@ -210,17 +220,14 @@ public class TheaterService {
 	}
 
 //	 LOCK SELECTED SEATS
-
 	@Transactional
 	public List<Seat> lockSeats(long showId, long customerId, List<String> seatNumbers) {
 
 		if (!showrepository.existsById(showId)) {
 			throw new ShowNotFoundException();
 		}
-
 		List<String> lockedKeys = new ArrayList<>();
 		List<String> customerSeats = new ArrayList<>();
-
 		for (int i = 0; i < seatNumbers.size(); i++) {
 			seatNumbers.set(i, seatNumbers.get(i).toUpperCase());
 		}
@@ -247,15 +254,12 @@ public class TheaterService {
 					Duration.ofSeconds(40));
 
 			if (!Boolean.TRUE.equals(locked)) {
-
 				for (String lockedKey : lockedKeys) {
 					redisTemplate.delete(lockedKey);
 				}
-
 				for (String customerSeat : customerSeats) {
 					redisTemplate.opsForSet().remove(customerKey, customerSeat);
 				}
-
 				throw new SeatAlreadySelectedException();
 			}
 
@@ -340,7 +344,7 @@ public class TheaterService {
 			String owner = redisTemplate.opsForValue().get(key);
 			if (String.valueOf(customerId).equals(owner)) {
 				redisTemplate.delete(key);
-			}
+			} 
 			redisTemplate.opsForSet().remove(customerKey, showId + ":" + seat.getSeatno());
 		}
 		return "Seats confirmed successfully";
@@ -376,7 +380,6 @@ public class TheaterService {
 		System.out.println("Theater ID: " + theaterid);
 		System.out.println("Show ID: " + showid);
 		System.out.println("Total Shows: " + showrepository.count());
-		showrepository.findAll().forEach(s -> System.out.println("Available Show ID: " + s.getId()));
 		Theater theater = theaterrepository.findById(theaterid).orElseThrow(() -> new TheaterNotFoundException());
 		Show show = showrepository.findById(showid).orElseThrow(() -> new ShowNotFoundException());
 		if (show.getTheater().getId() != theaterid) {

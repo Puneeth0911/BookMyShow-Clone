@@ -118,7 +118,6 @@ public class CustomerService {
 			ResponseEntity<List<SeatDto>> response = restTemplate.exchange(url, HttpMethod.GET, null,
 					new ParameterizedTypeReference<List<SeatDto>>() {
 					});
-
 			return response.getBody();
 		} catch (HttpClientErrorException.NotFound e) {
 			throw new ShowNotFoundException("SHOW NOT FOUND");
@@ -126,38 +125,29 @@ public class CustomerService {
 	}
 
 	public void bookSeats(long customerId, long showId, List<String> seats) {
-
 		Customer customer = customerRepo.findById(customerId)
 				.orElseThrow(() -> new RuntimeException("Customer not found"));
-
 		if (seats == null || seats.isEmpty()) {
 			throw new RuntimeException("Select at least one seat");
 		}
-
 		ResponseEntity<ResponseStructure<ShowDto>> response = restTemplate.exchange(
 				"http://localhost:8085/theater/findShow?showid=" + showId, HttpMethod.GET, null,
 				new ParameterizedTypeReference<ResponseStructure<ShowDto>>() {
 				});
-
 		ShowDto show = response.getBody().getData();
-
-		// FIRST: Lock seats in TheaterService database
+		// Lock seats in TheaterService database
 		String seatUrl = "http://localhost:8085/shows/seats/lock?showId=" + showId + "&customerId=" + customerId;
 		restTemplate.exchange(seatUrl, HttpMethod.POST, new HttpEntity<>(seats),
 				new ParameterizedTypeReference<List<SeatDto>>() {
 				});
-
-		// SECOND: Store booking details in Redis
+		// Store booking details in Redis
 		String seatNumbers = String.join(",", seats);
 		double totalAmount = show.getPrice() * seats.size();
-
 		String data = show.getTitle() + "|" + show.getDate() + "|" + show.getTime() + "|" + show.getLanguage() + "|"
 				+ show.getScreenno() + "|" + seatNumbers + "|" + show.getDate() + "|" + show.getLanguage() + "|"
 				+ customer.getName() + "|" + show.getScreenno() + "|" + totalAmount + "|" + customer.getName() + "|"
 				+ showId;
-
 		String key = "confirmticket:" + customerId;
-
 		redisTemplate.opsForValue().set(key, data, Duration.ofSeconds(40));
 	}
 
@@ -176,7 +166,6 @@ public class CustomerService {
 	public Ticket confirmTicketPayment(long customerid) {
 		String key = "confirmticket:" + customerid;
 		String data = redisTemplate.opsForValue().get(key);
-
 		if (data == null) {
 			throw new RuntimeException("TICKET DETAILS NOT FOUND");
 		}

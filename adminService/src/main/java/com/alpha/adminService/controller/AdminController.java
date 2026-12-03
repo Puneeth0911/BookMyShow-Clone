@@ -10,6 +10,8 @@ import com.alpha.adminService.dto.MovieDto;
 import com.alpha.adminService.dto.UpdateTheaterDto;
 import com.alpha.adminService.service.AdminService;
 
+import jakarta.validation.Valid;
+
 @RestController
 @RequestMapping("/admin")
 public class AdminController {
@@ -20,7 +22,7 @@ public class AdminController {
 	@PutMapping("/movie/update")
 //	http://localhost:8083/admin/movie/update
 //	{"id":2000,"title":"Avengers Endgame","description":"The Avengers fight to save the universe.","moviecast":"Robert Downey Jr, Chris Evans, Chris Hemsworth","duration":181,"languages":"English"}
-	public ResponseEntity<Object> updateMovie(@RequestBody MovieDto dto) {
+	public ResponseEntity<Object> updateMovie(@RequestBody @Valid MovieDto dto) {
 		return adminService.updateMovie(dto);
 	}
 
@@ -34,7 +36,7 @@ public class AdminController {
 //	http://localhost:8083/admin/theater/updateAccount?theaterid=252
 //	{"name":"INOX Megaplex","description":"Luxury Multiplex Theater","city":"Bangalore","contactno":9988776655,"mailid":"inoxmegaplex@gmail.com"}
 	public ResponseEntity<Object> updateTheaterAccount(@RequestParam long theaterid,
-			@RequestBody UpdateTheaterDto dto) {
+			@RequestBody @Valid UpdateTheaterDto dto) {
 		return adminService.updateTheaterAccount(theaterid, dto);
 	}
 

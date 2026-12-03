@@ -3,10 +3,15 @@ package com.alpha.theaterService.dto;
 import java.sql.Date;
 import java.time.LocalTime;
 
-public class UpdateShowDto {
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 
+public class UpdateShowDto {
+    @NotNull(message = "Show date is required")
     private Date date;
+    @NotNull(message = "Show time is required")
     private LocalTime time;
+    @Positive(message = "Screen number must be greater than zero")
     private int screennumber;
 
     public Date getDate() {
